@@ -28,7 +28,7 @@ export function fromBase64(b64: string): ArrayBuffer {
 
 /** 同時に動かす数を絞って順に処理する */
 export async function pool<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
-  const results: R[] = new Array(items.length);
+  const results = new Array<R>(items.length);
   let next = 0;
   const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
     while (next < items.length) {

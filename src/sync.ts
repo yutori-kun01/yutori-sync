@@ -221,13 +221,14 @@ async function syncOnce(gh: GitHub, fs: LocalFs, state: SyncState, opts: SyncOpt
 /** 2つの community-plugins.json を足し合わせる。GitHub 側と同じになるなら null */
 export function mergePluginLists(mine: ArrayBuffer, theirs: ArrayBuffer): ArrayBuffer | null {
   try {
-    const a = JSON.parse(new TextDecoder().decode(theirs));
-    const b = JSON.parse(new TextDecoder().decode(mine));
+    const a: unknown = JSON.parse(new TextDecoder().decode(theirs));
+    const b: unknown = JSON.parse(new TextDecoder().decode(mine));
     if (!Array.isArray(a) || !Array.isArray(b)) return null;
-    const out = [...a];
-    for (const id of b) if (!out.includes(id)) out.push(id);
+    const out: unknown[] = [...(a as unknown[])];
+    for (const id of b as unknown[]) if (!out.includes(id)) out.push(id);
     if (out.length === a.length) return null;
-    return new TextEncoder().encode(JSON.stringify(out, null, 2) + "\n").buffer as ArrayBuffer;
+    const bytes = new TextEncoder().encode(JSON.stringify(out, null, 2) + "\n");
+    return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
   } catch {
     return null;
   }

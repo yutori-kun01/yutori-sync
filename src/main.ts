@@ -9,6 +9,7 @@ import {
   TFolder,
   normalizePath,
   requestUrl,
+  requireApiVersion,
 } from "obsidian";
 import { Fetcher, GitHub, GitHubError } from "./github";
 import { LocalEntry, LocalFs, MassDeleteError, SyncResult, SyncState, runSync } from "./sync";
@@ -105,17 +106,16 @@ export default class YutoriSync extends Plugin {
     this.registerEvent(this.app.vault.on("rename", touched));
 
     // スマホ：アプリに戻ったとき取り込み、離れるときに送る
-    this.registerDomEvent(document, "visibilitychange", () => {
+    this.registerDomEvent(activeDocument, "visibilitychange", () => {
       if (!this.settings.syncOnResume) return;
-      if (document.visibilityState === "visible") this.sync(false);
-      else if (Platform.isMobile) this.sync(false);
+      if (activeDocument.visibilityState === "visible" || Platform.isMobile) void this.sync(false);
     });
 
     this.resetInterval();
 
     this.app.workspace.onLayoutReady(async () => {
       if (this.settings.openHomeOnStartup) await this.openHome();
-      if (this.settings.syncOnStartup) this.sync(false);
+      if (this.settings.syncOnStartup) void this.sync(false);
     });
   }
 
@@ -150,7 +150,7 @@ export default class YutoriSync extends Plugin {
     this.intervalId = null;
     const m = this.settings.intervalMinutes;
     if (m > 0) {
-      this.intervalId = window.setInterval(() => this.sync(false), m * 60 * 1000);
+      this.intervalId = window.setInterval(() => void this.sync(false), m * 60 * 1000);
       this.registerInterval(this.intervalId);
     }
   }
@@ -160,7 +160,7 @@ export default class YutoriSync extends Plugin {
     if (this.idleTimer !== null) window.clearTimeout(this.idleTimer);
     this.idleTimer = window.setTimeout(() => {
       this.idleTimer = null;
-      this.sync(false);
+      void this.sync(false);
     }, this.settings.idleSeconds * 1000);
   }
 
@@ -177,9 +177,9 @@ export default class YutoriSync extends Plugin {
     const s = this.settings;
     const fetcher: Fetcher = async (req) => {
       const r = await requestUrl({ url: req.url, method: req.method, headers: req.headers, body: req.body, throw: false });
-      let json: any = null;
+      let json: unknown;
       try {
-        json = r.json;
+        json = r.json as unknown;
       } catch {
         json = null;
       }
@@ -221,7 +221,7 @@ export default class YutoriSync extends Plugin {
       this.syncing = false;
       if (this.again) {
         this.again = false;
-        this.sync(false);
+        void this.sync(false);
       }
     }
   }
@@ -366,7 +366,7 @@ class ObsidianFs implements LocalFs {
       // Obsidian の一覧に出ない .gitkeep などが残っていたら、フォルダは消さない
       const inside = await this.adapter.list(dir);
       if (inside.files.length > 0 || inside.folders.length > 0) return;
-      await this.app.vault.delete(f, true).catch(() => undefined);
+      await this.app.fileManager.trashFile(f).catch(() => undefined);
       dir = dir.slice(0, Math.max(0, dir.lastIndexOf("/")));
     }
   }
@@ -471,7 +471,7 @@ class SettingsTab extends PluginSettingTab {
       .setName("同期の記録をリセット")
       .setDesc("リポジトリを変えたときなどに使います。ファイルは消えません。次の同期で全ファイルを比べ直し、違うものは「競合」として両方残します")
       .addButton((b) =>
-        b.setButtonText("リセット").setWarning().onClick(async () => {
+        (requireApiVersion("1.13.0") ? b.setDestructive() : b.setWarning()).setButtonText("リセット").onClick(async () => {
           p.state = { files: {} };
           await p.save();
           new Notice("同期の記録をリセットしました");

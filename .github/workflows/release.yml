@@ -29,6 +29,9 @@ jobs:
           v=$(node -p "require('./manifest.json').version")
           if [ "$v" != "$GITHUB_REF_NAME" ]; then echo "manifest.json の version ($v) とタグ ($GITHUB_REF_NAME) が違います"; exit 1; fi
 
+      - name: Lint
+        run: npm run lint
+
       - name: Test
         run: npm test
 
