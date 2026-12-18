@@ -13,7 +13,7 @@ import {
 } from "obsidian";
 import { Fetcher, GitHub, GitHubError } from "./github";
 import { LocalEntry, LocalFs, MassDeleteError, SyncResult, SyncState, runSync } from "./sync";
-import { globToRegExp } from "./util";
+import { globToRegExp, normalizeRepo } from "./util";
 
 interface Settings {
   owner: string;
@@ -88,6 +88,7 @@ export default class YutoriSync extends Plugin {
   async onload() {
     const stored = ((await this.loadData()) ?? {}) as Partial<Stored>;
     this.settings = { ...DEFAULTS, ...(stored.settings ?? {}) };
+    Object.assign(this.settings, normalizeRepo(this.settings.owner, this.settings.repo));
     this.state = stored.state ?? { files: {} };
     this.rebuildExcludes();
 
@@ -257,13 +258,14 @@ export default class YutoriSync extends Plugin {
       new Notice("リポジトリ名と鍵を入れてください");
       return;
     }
+    const where = `${this.settings.owner}/${this.settings.repo}`;
     try {
       const r = await this.github().checkAccess();
       if (!r.private) new Notice("⚠ このリポジトリは公開（Public）です。ノートが誰でも見られます。非公開にしてください。", 15000);
       else if (!r.canPush) new Notice("つながりましたが、書き込み権限がありません。鍵の権限「Contents: Read and write」を確認してください。", 15000);
-      else new Notice("つながりました（非公開・書き込みOK）");
+      else new Notice(`つながりました：${where}（非公開・書き込みOK）`);
     } catch (e) {
-      new Notice(`つながりませんでした：${explain(e)}`, 10000);
+      new Notice(`${where} につながりませんでした：${explain(e)}`, 10000);
     }
   }
 }
@@ -397,11 +399,11 @@ class SettingsTab extends PluginSettingTab {
     new Setting(containerEl)
       .setName("持ち主（ユーザー名）")
       .setDesc("github.com/〇〇/リポジトリ名 の 〇〇")
-      .addText((t) => t.setValue(s.owner).onChange(async (v) => { s.owner = v.trim(); await saveSettings(); }));
+      .addText((t) => t.setValue(s.owner).onChange(async (v) => { Object.assign(s, normalizeRepo(v, s.repo)); await saveSettings(); }));
     new Setting(containerEl)
       .setName("リポジトリ名")
       .setDesc("必ず非公開（Private）のリポジトリを使ってください")
-      .addText((t) => t.setValue(s.repo).onChange(async (v) => { s.repo = v.trim(); await saveSettings(); }));
+      .addText((t) => t.setValue(s.repo).onChange(async (v) => { Object.assign(s, normalizeRepo(s.owner, v)); await saveSettings(); }));
     new Setting(containerEl)
       .setName("ブランチ")
       .addText((t) => t.setValue(s.branch).onChange(async (v) => { s.branch = v.trim() || "main"; await saveSettings(); }));

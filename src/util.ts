@@ -61,3 +61,33 @@ export function globToRegExp(pattern: string): RegExp {
   const anchor = p.includes("/") ? "^" : "^(?:.*/)?";
   return new RegExp(anchor + re + (folder ? "(?:/.*)?$" : "(?:/.*)?$"));
 }
+
+/**
+ * 「持ち主」「リポジトリ名」の欄に URL や「持ち主/名前」が入っていても、正しく分ける。
+ * 例：https://github.com/a/b.git ・ github.com/a/b ・ a/b ・ @a
+ */
+export function normalizeRepo(owner: string, repo: string): { owner: string; repo: string } {
+  const split = (v: string): string[] =>
+    v
+      .trim()
+      .replace(/^(https?:\/\/)?(www\.)?github\.com\//i, "")
+      .replace(/^git@github\.com:/i, "")
+      .replace(/[?#].*$/, "")
+      .split("/")
+      .map((s) => s.trim())
+      .filter(Boolean);
+  const clean = (s: string) => s.replace(/^@/, "").replace(/\.git$/i, "");
+  let o = split(owner);
+  let r = split(repo);
+  if (o.length >= 2) {
+    // 持ち主の欄に「持ち主/名前」や URL が入っている
+    if (!r.length) r = [o[1]];
+    o = [o[0]];
+  }
+  if (r.length >= 2) {
+    // リポジトリ名の欄に「持ち主/名前」や URL が入っている
+    if (!o.length) o = [r[0]];
+    r = [r[1]];
+  }
+  return { owner: clean(o[0] ?? ""), repo: clean(r[0] ?? "") };
+}

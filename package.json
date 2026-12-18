@@ -1,6 +1,6 @@
 {
   "name": "yutori-sync",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "private": true,
   "description": "Obsidian の保管庫を GitHub の非公開リポジトリと差分同期する（PC・スマホ共通）",
   "scripts": {

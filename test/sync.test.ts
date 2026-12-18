@@ -229,3 +229,14 @@ test("スマホの初回同期：設定は GitHub 側を優先し、プラグイ
   const again = await sync(gh, phone);
   assert.equal(again.uploaded.length + again.downloaded.length, 0);
 });
+
+test("持ち主・リポジトリ名の欄に URL などが入っていても分けられる", async () => {
+  const { normalizeRepo } = await import("../src/util");
+  const want = { owner: "yutori-kun01", repo: "ob-liquid" };
+  assert.deepEqual(normalizeRepo("https://github.com/yutori-kun01/ob-liquid", "ob-liquid"), want);
+  assert.deepEqual(normalizeRepo("https://github.com/yutori-kun01/ob-liquid.git", ""), want);
+  assert.deepEqual(normalizeRepo("", "yutori-kun01/ob-liquid"), want);
+  assert.deepEqual(normalizeRepo("@yutori-kun01", "github.com/yutori-kun01/ob-liquid/"), want);
+  assert.deepEqual(normalizeRepo(" yutori-kun01 ", " ob-liquid "), want);
+  assert.deepEqual(normalizeRepo("git@github.com:yutori-kun01/ob-liquid.git", ""), want);
+});
