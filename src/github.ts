@@ -82,7 +82,7 @@ export class GitHub {
   /** 空のリポジトリに最初の1件を作る（Git Data API は空のリポジトリでは使えないため） */
   async initialize(): Promise<RemoteHead> {
     await this.call("PUT", `/contents/.vault-hub`, {
-      message: "vault-hub: 初期化",
+      message: "yutori-sync: 初期化",
       content: btoa("vault-hub sync\n"),
       branch: this.branch,
     });

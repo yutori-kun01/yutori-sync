@@ -74,7 +74,7 @@ interface Stored {
   state: SyncState;
 }
 
-export default class VaultHubSync extends Plugin {
+export default class YutoriSync extends Plugin {
   settings: Settings = { ...DEFAULTS };
   state: SyncState = { files: {} };
   private syncing = false;
@@ -215,7 +215,7 @@ export default class VaultHubSync extends Plugin {
       const msg = explain(e);
       // 自動同期でのネット切れは静かにやり過ごす
       if (manual || !(msg.startsWith("ネット"))) new Notice(`同期できませんでした：${msg}`, 10000);
-      console.error("[vault-hub-sync]", e);
+      console.error("[yutori-sync]", e);
     } finally {
       await this.save();
       this.syncing = false;
@@ -378,7 +378,7 @@ class ObsidianFs implements LocalFs {
 }
 
 class SettingsTab extends PluginSettingTab {
-  constructor(app: App, private plugin: VaultHubSync) {
+  constructor(app: App, private plugin: YutoriSync) {
     super(app, plugin);
   }
 
@@ -393,7 +393,7 @@ class SettingsTab extends PluginSettingTab {
     };
     containerEl.empty();
 
-    containerEl.createEl("h3", { text: "GitHub" });
+    new Setting(containerEl).setName("GitHub リポジトリ").setHeading();
     new Setting(containerEl)
       .setName("持ち主（ユーザー名）")
       .setDesc("github.com/〇〇/リポジトリ名 の 〇〇")
@@ -417,7 +417,7 @@ class SettingsTab extends PluginSettingTab {
       .addButton((b) => b.setButtonText("試す").onClick(() => p.testConnection()))
       .addButton((b) => b.setButtonText("今すぐ同期").setCta().onClick(() => p.sync(true)));
 
-    containerEl.createEl("h3", { text: "同期のタイミング" });
+    new Setting(containerEl).setName("同期のタイミング").setHeading();
     new Setting(containerEl)
       .setName("この端末の名前")
       .setDesc("コミットと、競合したときのファイル名に入ります")
@@ -438,7 +438,7 @@ class SettingsTab extends PluginSettingTab {
       .setDesc("スマホ向け")
       .addToggle((t) => t.setValue(s.syncOnResume).onChange(async (v) => { s.syncOnResume = v; await saveSettings(); }));
 
-    containerEl.createEl("h3", { text: "同期するもの" });
+    new Setting(containerEl).setName("同期するもの").setHeading();
     new Setting(containerEl)
       .setName("設定フォルダも同期する")
       .setDesc("テンプレート設定・CSS・プラグインを端末間でそろえる（画面の状態と鍵は同期しません）")
@@ -458,7 +458,7 @@ class SettingsTab extends PluginSettingTab {
       .setDesc("一度にこれより多く消そうとしたら止めます（誤操作よけ）。0 で無効")
       .addText((t) => t.setValue(String(s.massDeleteLimit)).onChange(async (v) => { s.massDeleteLimit = Math.max(0, Number(v) || 0); await saveSettings(); }));
 
-    containerEl.createEl("h3", { text: "ホーム" });
+    new Setting(containerEl).setName("ホーム").setHeading();
     new Setting(containerEl)
       .setName("起動したらホームを開く")
       .addToggle((t) => t.setValue(s.openHomeOnStartup).onChange(async (v) => { s.openHomeOnStartup = v; await saveSettings(); }));
@@ -466,7 +466,7 @@ class SettingsTab extends PluginSettingTab {
       .setName("ホームのノート")
       .addText((t) => t.setValue(s.homePath).onChange(async (v) => { s.homePath = v.trim(); await saveSettings(); }));
 
-    containerEl.createEl("h3", { text: "困ったとき" });
+    new Setting(containerEl).setName("困ったとき").setHeading();
     new Setting(containerEl)
       .setName("同期の記録をリセット")
       .setDesc("リポジトリを変えたときなどに使います。ファイルは消えません。次の同期で全ファイルを比べ直し、違うものは「競合」として両方残します")
