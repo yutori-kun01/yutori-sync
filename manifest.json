@@ -1,0 +1,10 @@
+{
+  "id": "vault-hub-sync",
+  "name": "Vault Hub Sync",
+  "version": "0.1.2",
+  "minAppVersion": "1.9.0",
+  "description": "保管庫を GitHub の非公開リポジトリと、変わったファイルだけ同期します。PC・スマホ共通。",
+  "author": "yutori-kun01",
+  "isDesktopOnly": false,
+  "authorUrl": "https://github.com/yutori-kun01"
+}

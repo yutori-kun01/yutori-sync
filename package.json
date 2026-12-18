@@ -1,0 +1,19 @@
+{
+  "name": "vault-hub-sync",
+  "version": "0.1.2",
+  "private": true,
+  "description": "Obsidian の保管庫を GitHub の非公開リポジトリと差分同期する（PC・スマホ共通）",
+  "scripts": {
+    "build": "node esbuild.config.mjs production",
+    "dev": "node esbuild.config.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node esbuild.config.mjs test && node --test test-dist/"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "obsidian": "latest",
+    "typescript": "^5.6.0",
+    "@types/node": "^22.0.0"
+  },
+  "license": "MIT"
+}
